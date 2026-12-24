@@ -148,12 +148,6 @@ export async function searchRestaurants(params: SearchRestaurantsParams) {
   if (params.cuisine) {
     conditions.push(ilike(restaurants.cuisine, `%${params.cuisine.trim()}%`));
   }
-  if (params.query) {
-    const q = `%${params.query.trim()}%`;
-    conditions.push(
-      sql`(${restaurants.name} ILIKE ${q} OR ${restaurants.cuisine} ILIKE ${q} OR ${restaurants.description} ILIKE ${q})`
-    );
-  }
   if (params.minRating !== undefined) {
     conditions.push(sql`${restaurants.rating} >= ${params.minRating}`);
   }
@@ -188,6 +182,7 @@ export async function searchRestaurants(params: SearchRestaurantsParams) {
   }
 
   const limit = Math.min(Math.max(params.limit ?? 20, 1), 100);
+  const queryLower = params.query?.trim().toLowerCase() ?? "";
   const results = [];
 
   for (const r of candidateRestaurants) {
@@ -198,6 +193,18 @@ export async function searchRestaurants(params: SearchRestaurantsParams) {
         return false;
       return true;
     });
+
+    if (queryLower) {
+      const restaurantMatchesQuery =
+        r.name.toLowerCase().includes(queryLower) ||
+        r.cuisine.toLowerCase().includes(queryLower);
+      const dishMatchesQuery = matchingDishes.some((d) =>
+        d.name.toLowerCase().includes(queryLower)
+      );
+      if (!restaurantMatchesQuery && !dishMatchesQuery) {
+        continue;
+      }
+    }
 
     if (
       (params.diet || params.maxPrice !== undefined) &&
@@ -252,7 +259,7 @@ export async function getMenu(
 
   if (!restaurant) {
     throw new GuardrailError(
-      "ORDER_NOT_FOUND",
+      "RESTAURANT_NOT_FOUND",
       `Restaurant "${restaurantId}" not found.`,
       404,
       { restaurantId }
