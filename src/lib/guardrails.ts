@@ -7,6 +7,7 @@ export type GuardrailErrorCode =
   | "DIET_VIOLATION"
   | "ALLERGEN_VIOLATION"
   | "RESTAURANT_CLOSED"
+  | "RESTAURANT_NOT_FOUND"
   | "DISH_UNAVAILABLE"
   | "EMPTY_CART"
   | "CROSS_RESTAURANT_CART"
@@ -123,6 +124,7 @@ export const ALLERGEN_ALIASES: Record<string, readonly string[]> = {
     "malai",
     "khoya",
     "mawa",
+    "raita",
     "lactose",
     "whey",
     "casein",
