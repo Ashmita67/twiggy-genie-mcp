@@ -2,7 +2,7 @@
 
 An AI-powered food ordering platform that exposes Twiggy's catalogue, cart, and order lifecycle as a stateless remote **MCP (Model Context Protocol)** server, paired with **Genie**, a streaming web chat agent.
 
-**Live Demo:** `<LIVE_DEMO_URL>`
+**Live Demo:** [https://twiggy-genie-mcp-rose.vercel.app/](https://twiggy-genie-mcp-rose.vercel.app/)
 
 ## Tech Stack
 - **Framework:** Next.js 15 (App Router, TypeScript, Tailwind CSS)
@@ -61,11 +61,26 @@ npx vitest run
 # 6. Run end-to-end MCP evaluation (with server running)
 npm run eval
 # Or against a deployed URL:
-BASE_URL=https://your-deployment.vercel.app npm run eval
+BASE_URL=https://twiggy-genie-mcp-rose.vercel.app npm run eval
 ```
 
 ## Eval Results
 
-| Run | Score | Avg Latency | p95 Latency |
-| --- | --- | --- | --- |
-| Latest | `X/10` | `<avg> ms` | `<p95> ms` |
+Verified production run (`BASE_URL=https://twiggy-genie-mcp-rose.vercel.app npm run eval`):
+
+- Score: **10/10 passed**
+- Avg latency: **1,467 ms**
+- p95 latency: **3,679 ms**
+
+| # | Status | Latency | Check |
+|---|--------|---------|-------|
+| 1 | PASS | 2,270 ms | Unauthorized `/mcp` returns HTTP 401 |
+| 2 | PASS | 367 ms | `tools/list` exposes all 8 MCP tools |
+| 3 | PASS | 1,249 ms | `search_restaurants` finds Bengaluru restaurants & real dish |
+| 4 | PASS | 857 ms | `get_menu` invalid ID + `<catalog_data>` wrapping |
+| 5 | PASS | 510 ms | Diet guardrail blocks nonveg dish (`DIET_VIOLATION`) |
+| 6 | PASS | 478 ms | Allergen guardrail blocks peanut dish (`ALLERGEN_VIOLATION`) |
+| 7 | PASS | 1,365 ms | Availability guardrail blocks closed restaurant (`RESTAURANT_CLOSED`) |
+| 8 | PASS | 2,866 ms | Full happy path (`add -> view -> preview -> place -> track -> cancel`) |
+| 9 | PASS | 1,033 ms | Confirmation replay lock rejects reused `confirmation_id` |
+| 10 | PASS | 3,679 ms | High-value lock (`> ₹2,000`) requires `acknowledge_high_value: true` |
