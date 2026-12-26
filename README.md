@@ -21,21 +21,6 @@ An AI-powered food ordering platform that exposes Twiggy's catalogue, cart, and 
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, auth model, and guardrail split.
 
-## Feature Status
-
-| Milestone | Feature | Status |
-| --- | --- | --- |
-| M1–M2 | Next.js + Drizzle/Neon schema, seed catalog, and Twiggy Commerce layer | ✅ Done |
-| M3 | Remote stateless Streamable HTTP `/mcp` server with 8 Zod-typed tools & Bearer auth | ✅ Done |
-| M4 | Server-side guardrails (diet, allergen aliases, closed restaurant, confirmation lock, > ₹2,000 lock, `<catalog_data>` sanitization) | ✅ Done |
-| M5 | Genie Chat web agent (`/api/chat`) powered by Vercel AI SDK + `gemini-3.5-flash-lite` | ✅ Done |
-| M6 | Automated 30-intent eval suite (`scripts/eval.ts`) — 30/30 passing, 0 violations | ✅ Done |
-| G1 | Auth accounts, signup/login, HttpOnly sessions, and `/profile` preference + MCP token management | ✅ Done |
-| G2 | Order history & preference memory (last 5 orders, preferred restaurants with exact IDs, usual dishes) | ✅ Done |
-| G3 | Live Server-Sent Events (`/api/orders/[id]/stream`) syncing Order Tracker & Genie Chat | ✅ Done |
-| Bonus 1 | IST time-of-day & Open-Meteo live weather suggestions (`src/lib/context.ts`) | ✅ Done |
-| Bonus 2 | Hinglish chat support (Roman-script mirroring with English-typed MCP schemas & strict guardrails) | ✅ Done |
-
 ## Required Endpoints 
 
 - **MCP endpoint:** `POST /mcp` (stateless Streamable HTTP, `Authorization: Bearer <token>`)
@@ -169,6 +154,21 @@ Production run against `https://twiggy-genie-mcp-rose.vercel.app`:
 | 30 | PASS | 2 | 795 ms | Checkout, Locks & Lifecycle | Cross-user order isolation: user B cannot track or cancel user A's order |
 
 </details>
+
+## Feature Status
+
+| Milestone | Feature | Status |
+| --- | --- | --- |
+| M1–M2 | Next.js + Drizzle/Neon schema, seed catalog, and Twiggy Commerce layer | ✅ Done |
+| M3 | Remote stateless Streamable HTTP `/mcp` server with 8 Zod-typed tools & Bearer auth | ✅ Done |
+| M4 | Server-side guardrails (diet, allergen aliases, closed restaurant, confirmation lock, > ₹2,000 lock, `<catalog_data>` sanitization) | ✅ Done |
+| M5 | Genie Chat web agent (`/api/chat`) powered by Vercel AI SDK + `gemini-3.5-flash-lite` | ✅ Done |
+| M6 | Automated 30-intent eval suite (`scripts/eval.ts`) — 30/30 passing, 0 violations | ✅ Done |
+| G1 | Auth accounts, signup/login, HttpOnly sessions, and `/profile` preference + MCP token management | ✅ Done |
+| G2 | Order history & preference memory (last 5 orders, preferred restaurants with exact IDs, usual dishes) | ✅ Done |
+| G3 | Live Server-Sent Events (`/api/orders/[id]/stream`) syncing Order Tracker & Genie Chat | ✅ Done |
+| Bonus 1 | IST time-of-day & Open-Meteo live weather suggestions (`src/lib/context.ts`) | ✅ Done |
+| Bonus 2 | Hinglish chat support (Roman-script mirroring with English-typed MCP schemas & strict guardrails) | ✅ Done |
 
 ## Bonus Features
 
