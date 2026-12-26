@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyBearerToken } from "@/lib/auth";
+import { verifyRequestAuth } from "@/lib/auth";
 import { listOrders, placeOrder, previewOrder } from "@/lib/commerce";
 import { GuardrailError } from "@/lib/guardrails";
+import { getUserOrderMemory } from "@/lib/preferences";
 
 const previewSchema = z.object({
   action: z.literal("preview"),
@@ -31,21 +32,24 @@ function handleError(err: unknown) {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   try {
     const orderList = await listOrders(auth.user);
-    return NextResponse.json({ orders: orderList });
+    const usualOrder = auth.user.isEval
+      ? null
+      : await getUserOrderMemory(auth.user.id).catch(() => null);
+    return NextResponse.json({ orders: orderList, usualOrder });
   } catch (err) {
     return handleError(err);
   }
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

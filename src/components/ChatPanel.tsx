@@ -7,11 +7,17 @@ import {
   Send,
   Sparkles,
   Square,
+  Trash2,
   User,
   UtensilsCrossed,
 } from "lucide-react";
 import { ToolTraceBadge } from "@/components/ToolTraceBadge";
 import type { ChatMessage, UserProfile } from "@/components/types";
+
+interface UsualOrderChip {
+  dishName: string;
+  restaurantName: string;
+}
 
 interface ChatPanelProps {
   profile: UserProfile | null;
@@ -19,6 +25,8 @@ interface ChatPanelProps {
   isStreaming: boolean;
   onSend: (text: string) => void;
   onStop: () => void;
+  onClearChat?: () => void;
+  usualOrder?: UsualOrderChip | null;
 }
 
 function renderInlineFormatting(text: string): ReactNode[] {
@@ -83,6 +91,8 @@ export function ChatPanel({
   isStreaming,
   onSend,
   onStop,
+  onClearChat,
+  usualOrder,
 }: ChatPanelProps) {
   const [input, setInput] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
@@ -138,12 +148,24 @@ export function ChatPanel({
             </p>
           </div>
         </div>
-        {isStreaming && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-orange-700 ring-1 ring-orange-200/70">
-            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-            Thinking…
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {isStreaming && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-medium text-orange-700 ring-1 ring-orange-200/70">
+              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+              Thinking…
+            </span>
+          )}
+          {onClearChat && messages.length > 0 && !isStreaming && (
+            <button
+              type="button"
+              onClick={onClearChat}
+              className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+              Clear Chat
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -173,6 +195,19 @@ export function ChatPanel({
               calls guarded by server-side diet, allergen, and confirmation checks.
             </p>
             <div className="mt-5 flex max-w-lg flex-wrap justify-center gap-2">
+              {usualOrder?.dishName && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSend(
+                      `Reorder my usual: ${usualOrder.dishName} from ${usualOrder.restaurantName}`
+                    )
+                  }
+                  className="rounded-full border border-[#ea580c]/30 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#c2410c] shadow-2xs transition hover:border-[#ea580c]/60 hover:bg-orange-50"
+                >
+                  Reorder my usual: {usualOrder.dishName}
+                </button>
+              )}
               {quickPrompts.map((prompt) => (
                 <button
                   key={prompt}

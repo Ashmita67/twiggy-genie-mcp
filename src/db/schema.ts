@@ -31,6 +31,10 @@ export const orderStatusEnum = pgEnum("order_status", [
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
+  email: text("email").unique(),
+  passwordHash: text("password_hash"),
+  name: text("name"),
+  address: text("address").notNull().default(""),
   diet: dietEnum("diet").notNull().default("nonveg"),
   allergens: text("allergens")
     .array()

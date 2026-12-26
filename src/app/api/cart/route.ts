@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { verifyBearerToken } from "@/lib/auth";
+import { verifyRequestAuth } from "@/lib/auth";
 import {
   addToCart,
   removeCartItem,
@@ -37,7 +37,7 @@ function handleError(err: unknown) {
 }
 
 export async function GET(request: NextRequest) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -109,7 +109,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

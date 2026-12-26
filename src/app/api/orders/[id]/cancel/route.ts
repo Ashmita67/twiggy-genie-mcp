@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyBearerToken } from "@/lib/auth";
+import { verifyRequestAuth } from "@/lib/auth";
 import { cancelOrder } from "@/lib/commerce";
 import { GuardrailError } from "@/lib/guardrails";
 
@@ -7,7 +7,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await verifyBearerToken(request.headers.get("authorization"));
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

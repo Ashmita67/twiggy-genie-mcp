@@ -814,9 +814,32 @@ export async function listOrders(user: User) {
     .where(eq(orders.userId, user.id))
     .orderBy(desc(orders.createdAt));
 
+  if (rows.length === 0) return [];
+
+  const orderIds = rows.map((o) => o.id);
+  const restaurantIds = Array.from(new Set(rows.map((o) => o.restaurantId)));
+
+  const [allItems, restaurantRows] = await Promise.all([
+    db.select().from(orderItems).where(inArray(orderItems.orderId, orderIds)),
+    db
+      .select({ id: restaurants.id, name: restaurants.name })
+      .from(restaurants)
+      .where(inArray(restaurants.id, restaurantIds)),
+  ]);
+
+  const restaurantNames = new Map(restaurantRows.map((r) => [r.id, r.name]));
+  const itemsByOrder = new Map<string, typeof allItems>();
+  for (const item of allItems) {
+    const existing = itemsByOrder.get(item.orderId) ?? [];
+    existing.push(item);
+    itemsByOrder.set(item.orderId, existing);
+  }
+
   return rows.map((order) => ({
     ...order,
+    restaurantName: restaurantNames.get(order.restaurantId) ?? order.restaurantId,
     simulatedStatus: simulateOrderStatus(order),
+    items: itemsByOrder.get(order.id) ?? [],
   }));
 }
 

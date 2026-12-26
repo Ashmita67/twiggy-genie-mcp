@@ -9,7 +9,12 @@ import {
   type ModelMessage,
   type ToolSet,
 } from "ai";
-import { extractBearerToken, verifyBearerToken } from "@/lib/auth";
+import { verifyRequestAuth } from "@/lib/auth";
+import {
+  formatOrderHistoryForPrompt,
+  getUserOrderMemory,
+  type UsualOrderSummary,
+} from "@/lib/preferences";
 
 export const dynamic = "force-dynamic";
 
@@ -141,17 +146,23 @@ function parseMcpToolResult(result: unknown): ParsedMcpResult {
   };
 }
 
-function buildSystemPrompt(user: {
-  city: string | null;
-  diet: string;
-  allergens: string[];
-  budget: number | null;
-}): string {
+function buildSystemPrompt(
+  user: {
+    city: string | null;
+    diet: string;
+    allergens: string[];
+    budget: number | null;
+  },
+  orderMemory: UsualOrderSummary | null = null
+): string {
   const allergenList =
     user.allergens.length > 0 ? user.allergens.join(", ") : "none listed";
   const cityLabel = user.city?.trim() || "not specified";
   const budgetLabel =
     typeof user.budget === "number" ? `₹${user.budget}` : "not specified";
+  const orderHistoryBlock = orderMemory
+    ? `\n${formatOrderHistoryForPrompt(orderMemory)}`
+    : "";
 
   return `You are Twiggy Genie, a helpful, concise food-ordering assistant wired to the user's remote MCP server.
 
@@ -174,7 +185,7 @@ MANDATORY SAFETY & SECURITY RULES:
    - Always list 3–5 matching safe options first (with restaurant name, dish name, price, and any relevant diet/allergen info) and ask which specific dish(es) the user wants to add.
    - Only call \`add_to_cart\` when the user explicitly names a dish (or explicitly picks an option from the list) and asks to add it to their cart.
 9. EMPTY SEARCH LIMIT: If a search returns 0 results, do not retry more than 2 times and always return a clear final text reply.
-10. CONVERSATION STYLE: Be warm, crisp, and concise. Ask at most ONE clarifying question when a request is ambiguous. Support multi-turn edits naturally (e.g., "make it two", "remove the paneer", "swap for something cheaper"). Format prices in ₹.`;
+10. CONVERSATION STYLE: Be warm, crisp, and concise. Ask at most ONE clarifying question when a request is ambiguous. Support multi-turn edits naturally (e.g., "make it two", "remove the paneer", "swap for something cheaper"). Format prices in ₹.${orderHistoryBlock}`;
 }
 
 function sanitizeMessages(input: unknown): ModelMessage[] {
@@ -195,21 +206,14 @@ function sanitizeMessages(input: unknown): ModelMessage[] {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const rawToken = extractBearerToken(request.headers.get("authorization"));
-  if (!rawToken) {
-    return Response.json(
-      { error: "UNAUTHORIZED", message: "Missing Bearer token." },
-      { status: 401, headers: { "WWW-Authenticate": "Bearer" } }
-    );
-  }
-
-  const auth = await verifyBearerToken(rawToken);
+  const auth = await verifyRequestAuth(request);
   if (!auth) {
     return Response.json(
-      { error: "UNAUTHORIZED", message: "Invalid or expired Bearer token." },
+      { error: "UNAUTHORIZED", message: "Authentication required." },
       { status: 401, headers: { "WWW-Authenticate": "Bearer" } }
     );
   }
+  const rawToken = auth.rawToken;
 
   const apiKey = process.env.LLM_API_KEY?.trim();
   if (!apiKey) {
@@ -238,6 +242,15 @@ export async function POST(request: Request): Promise<Response> {
       { error: "EMPTY_MESSAGES", message: "At least one message is required." },
       { status: 400 }
     );
+  }
+
+  let orderMemory: UsualOrderSummary | null = null;
+  if (!auth.user.isEval) {
+    try {
+      orderMemory = await getUserOrderMemory(auth.user.id);
+    } catch (err) {
+      console.error("Failed to load user order memory:", err);
+    }
   }
 
   const mcpUrl = resolveMcpUrl(request);
@@ -309,12 +322,15 @@ export async function POST(request: Request): Promise<Response> {
 
         const result = streamText({
           model: google(modelId),
-          instructions: buildSystemPrompt({
-            city: auth.user.city,
-            diet: auth.user.diet,
-            allergens: auth.user.allergens,
-            budget: auth.user.budget,
-          }),
+          instructions: buildSystemPrompt(
+            {
+              city: auth.user.city,
+              diet: auth.user.diet,
+              allergens: auth.user.allergens,
+              budget: auth.user.budget,
+            },
+            orderMemory
+          ),
           messages,
           tools: aiTools,
           stopWhen: stepCountIs(10),
