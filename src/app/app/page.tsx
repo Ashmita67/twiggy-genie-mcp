@@ -16,18 +16,49 @@ import {
 } from "lucide-react";
 import { CartOrderPanel } from "@/components/CartOrderPanel";
 import { ChatPanel } from "@/components/ChatPanel";
-import type {
-  CartData,
-  ChatMessage,
-  Diet,
-  OrderTrackData,
-  PreviewState,
-  ToolTrace,
-  UserProfile,
+import {
+  ORDER_LIFECYCLE,
+  type CartData,
+  type ChatMessage,
+  type Diet,
+  type OrderTrackData,
+  type PreviewState,
+  type SimulatedOrderStatus,
+  type ToolTrace,
+  type UserProfile,
 } from "@/components/types";
 
 function chatStorageKey(userId: string): string {
   return `twiggy_genie_chat_${userId}`;
+}
+
+function orderStatusStorageKey(userId: string): string {
+  return `twiggy_genie_announced_status_${userId}`;
+}
+
+interface OrderStatusStreamEvent {
+  orderId: string;
+  status: SimulatedOrderStatus;
+  restaurantName: string;
+  etaMinutes: number;
+  updatedAt: string;
+}
+
+function isTerminalOrderStatus(status: string | null | undefined): boolean {
+  if (!status) return false;
+  const upper = status.toUpperCase();
+  return upper === "DELIVERED" || upper === "CANCELLED";
+}
+
+function formatOrderStatusMessage(event: OrderStatusStreamEvent): string {
+  const shortId = event.orderId.slice(0, 8);
+  const restaurant = event.restaurantName || "your restaurant";
+  if (event.status === "DELIVERED" || event.status === "CANCELLED") {
+    return `Order #${shortId} from ${restaurant} is now ${event.status}`;
+  }
+  const etaPart =
+    event.etaMinutes > 0 ? ` (ETA ~${event.etaMinutes} min)` : "";
+  return `Order #${shortId} from ${restaurant} is now ${event.status}${etaPart}`;
 }
 
 interface OrdersListResponse {
@@ -133,6 +164,9 @@ export default function AppWorkspacePage() {
   const [orderLoading, setOrderLoading] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
+  const lastAnnouncedStatusRef = useRef<Record<string, SimulatedOrderStatus>>(
+    {}
+  );
 
   const [mobileTab, setMobileTab] = useState<"chat" | "cart">("chat");
 
@@ -181,6 +215,20 @@ export default function AppWorkspacePage() {
             }))
           );
         }
+      }
+      const savedStatuses = window.localStorage.getItem(
+        orderStatusStorageKey(user.id)
+      );
+      if (savedStatuses) {
+        const parsedStatuses = JSON.parse(savedStatuses) as Record<
+          string,
+          SimulatedOrderStatus
+        >;
+        if (parsedStatuses && typeof parsedStatuses === "object") {
+          lastAnnouncedStatusRef.current = parsedStatuses;
+        }
+      } else {
+        lastAnnouncedStatusRef.current = {};
       }
     } catch {
       // Ignore storage errors
@@ -314,25 +362,102 @@ export default function AppWorkspacePage() {
     };
   }, [user, fetchCart]);
 
-  // Poll active order every 5 seconds while in progress
+  // Stream live order status updates via SSE for the active non-terminal order
+  const activeOrderIsTerminal =
+    order?.id === activeOrderId && isTerminalOrderStatus(order.simulatedStatus);
+
   useEffect(() => {
-    if (!user || !activeOrderId) return;
+    if (!user?.id || !activeOrderId || chatHydratedForUserId !== user.id) {
+      return;
+    }
 
     void fetchOrderTrack(activeOrderId, false);
 
-    const terminal =
-      order?.id === activeOrderId &&
-      (order.simulatedStatus === "DELIVERED" ||
-        order.simulatedStatus === "CANCELLED");
+    if (activeOrderIsTerminal) return;
 
-    if (terminal) return;
+    const eventSource = new EventSource(
+      `/api/orders/${encodeURIComponent(activeOrderId)}/stream`
+    );
 
-    const timer = window.setInterval(() => {
-      void fetchOrderTrack(activeOrderId, true);
-    }, 5000);
+    const handleStatusEvent = (rawEvent: MessageEvent<string>) => {
+      let payload: OrderStatusStreamEvent;
+      try {
+        payload = JSON.parse(rawEvent.data) as OrderStatusStreamEvent;
+      } catch {
+        return;
+      }
 
-    return () => window.clearInterval(timer);
-  }, [user, activeOrderId, order?.id, order?.simulatedStatus, fetchOrderTrack]);
+      if (!payload?.orderId || !payload?.status) return;
+
+      // Update the right-hand Order Tracker immediately
+      setOrder((prev) => {
+        if (!prev || prev.id !== payload.orderId) return prev;
+        const currentStepIndex =
+          payload.status === "CANCELLED"
+            ? -1
+            : ORDER_LIFECYCLE.indexOf(payload.status);
+        return {
+          ...prev,
+          status:
+            payload.status === "CANCELLED"
+              ? "cancelled"
+              : payload.status.toLowerCase(),
+          simulatedStatus: payload.status,
+          remainingEtaMinutes: payload.etaMinutes,
+          timeline: ORDER_LIFECYCLE.map((step, index) => ({
+            step,
+            completed: currentStepIndex >= index,
+            current: currentStepIndex === index,
+          })),
+        };
+      });
+
+      // Keep full order details (items/restaurant/timestamps) in sync
+      void fetchOrderTrack(payload.orderId, true);
+
+      // Append a status transition bubble only if this status wasn't already announced
+      const previousStatus = lastAnnouncedStatusRef.current[payload.orderId];
+      if (previousStatus !== payload.status) {
+        lastAnnouncedStatusRef.current = {
+          ...lastAnnouncedStatusRef.current,
+          [payload.orderId]: payload.status,
+        };
+        try {
+          window.localStorage.setItem(
+            orderStatusStorageKey(user.id),
+            JSON.stringify(lastAnnouncedStatusRef.current)
+          );
+        } catch {
+          // Ignore storage errors
+        }
+
+        const statusMessage: ChatMessage = {
+          id: createId(),
+          role: "assistant",
+          content: formatOrderStatusMessage(payload),
+          traces: [],
+        };
+        setMessages((prev) => [...prev, statusMessage]);
+      }
+
+      if (isTerminalOrderStatus(payload.status)) {
+        eventSource.close();
+      }
+    };
+
+    eventSource.addEventListener("status", handleStatusEvent);
+
+    return () => {
+      eventSource.removeEventListener("status", handleStatusEvent);
+      eventSource.close();
+    };
+  }, [
+    user?.id,
+    activeOrderId,
+    chatHydratedForUserId,
+    activeOrderIsTerminal,
+    fetchOrderTrack,
+  ]);
 
   const handleLogout = useCallback(async () => {
     setLoggingOut(true);

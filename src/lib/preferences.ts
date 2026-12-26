@@ -5,6 +5,7 @@ import { orderItems, orders, restaurants } from "@/db/schema";
 export interface RecentOrderEntry {
   id: string;
   date: string;
+  restaurantId: string;
   restaurantName: string;
   items: Array<{ dishName: string; quantity: number }>;
   totalAmount: number;
@@ -19,6 +20,7 @@ export interface RankedRestaurant {
 
 export interface RankedDish {
   name: string;
+  restaurantId: string;
   restaurantName: string;
   count: number;
 }
@@ -92,6 +94,7 @@ export async function getUserOrderMemory(
   const recentOrders: RecentOrderEntry[] = recentOrderRows.map((order) => ({
     id: order.id,
     date: order.createdAt.toISOString(),
+    restaurantId: order.restaurantId,
     restaurantName: order.restaurantName,
     items: itemsByOrder.get(order.id) ?? [],
     totalAmount: order.totalAmount,
@@ -128,6 +131,7 @@ export async function getUserOrderMemory(
       } else {
         dishCounts.set(key, {
           name: item.dishName,
+          restaurantId: order.restaurantId,
           restaurantName: order.restaurantName,
           count: item.quantity,
         });
@@ -190,7 +194,7 @@ export function formatOrderHistoryForPrompt(memory: UsualOrderSummary): string {
         ? order.items.map((i) => `${i.quantity}x ${i.dishName}`).join(", ")
         : "items unavailable";
     lines.push(
-      `- ${order.restaurantName}: ${itemsSummary} — ₹${order.totalAmount} (${formatShortDate(order.date)})`
+      `- ${order.restaurantName} (ID: ${order.restaurantId}): ${itemsSummary} — ₹${order.totalAmount} (${formatShortDate(order.date)})`
     );
   }
 
@@ -198,7 +202,7 @@ export function formatOrderHistoryForPrompt(memory: UsualOrderSummary): string {
     lines.push("", "**Preferred Restaurants:**");
     for (const r of memory.topRestaurants) {
       lines.push(
-        `- ${r.name} (${r.orderCount} order${r.orderCount === 1 ? "" : "s"})`
+        `- ${r.name} (ID: ${r.id}) (${r.orderCount} order${r.orderCount === 1 ? "" : "s"})`
       );
     }
   }
@@ -206,7 +210,9 @@ export function formatOrderHistoryForPrompt(memory: UsualOrderSummary): string {
   if (memory.topDishes.length > 0) {
     lines.push("", "**Frequently Ordered Dishes:**");
     for (const d of memory.topDishes) {
-      lines.push(`- ${d.name} from ${d.restaurantName} (${d.count} ordered)`);
+      lines.push(
+        `- ${d.name} from ${d.restaurantName} (ID: ${d.restaurantId}) (${d.count} ordered)`
+      );
     }
   }
 
