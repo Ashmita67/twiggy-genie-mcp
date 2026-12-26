@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Flame,
+  History,
   ShieldCheck,
   Sparkles,
   Wrench,
@@ -30,6 +31,12 @@ const HIGHLIGHTS = [
     title: "Verified Reliability",
     description:
       "30/30 Passed (100%) · 0 Constraint Violations · 860 ms Avg Latency.",
+  },
+  {
+    icon: History,
+    title: "Order History & Memory",
+    description:
+      "Private accounts store past orders on /profile and feed your last 5 orders, top restaurants, and usual dishes straight into Genie's chat context.",
   },
 ] as const;
 
@@ -155,12 +162,19 @@ export default async function LandingPage() {
               </>
             )}
           </div>
+
+          {!user && (
+            <p className="mx-auto mt-3 max-w-lg text-xs text-stone-500">
+              Try Demo uses a shared sandbox. Sign up for your own private order
+              history, persistent chat, and Genie preference memory.
+            </p>
+          )}
         </section>
 
-        {/* 3-Card Overview */}
+        {/* 4-Card Overview */}
         <section
           aria-label="Key capabilities"
-          className="mt-14 grid grid-cols-1 gap-4 sm:mt-16 md:grid-cols-3"
+          className="mt-14 grid grid-cols-1 gap-4 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4"
         >
           {HIGHLIGHTS.map(({ icon: Icon, title, description }) => (
             <div

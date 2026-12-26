@@ -3,7 +3,8 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Flame, Loader2, Sparkles } from "lucide-react";
+import { CitySelect } from "@/components/CitySelect";
 
 const DIET_CHOICES = [
   { value: "veg", label: "Veg" },
@@ -27,6 +28,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [address, setAddress] = useState("");
+  const [city, setCity] = useState("Bengaluru");
   const [diet, setDiet] = useState<"veg" | "nonveg" | "jain">("veg");
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>([]);
   const [customAllergen, setCustomAllergen] = useState("");
@@ -66,6 +68,7 @@ export default function SignupPage() {
           email: email.trim(),
           password,
           address: address.trim(),
+          city,
           diet,
           allergens,
           budget: parsedBudget,
@@ -97,19 +100,34 @@ export default function SignupPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F2] px-4 py-10 text-stone-900">
       <div className="w-full max-w-lg">
+        <div className="mb-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 transition hover:text-stone-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Home
+          </Link>
+        </div>
+
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E85D2A] to-[#C84317] text-white shadow-sm">
-            <Flame className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-              Twiggy Genie
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-700 ring-1 ring-orange-200/80">
-              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-              MCP
-            </span>
-          </div>
+          <Link
+            href="/"
+            className="group flex flex-col items-center text-center"
+          >
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E85D2A] to-[#C84317] text-white shadow-sm transition group-hover:scale-[1.03]">
+              <Flame className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+                Twiggy Genie
+              </h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-700 ring-1 ring-orange-200/80">
+                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                MCP
+              </span>
+            </div>
+          </Link>
           <p className="mt-1 text-sm text-stone-500">
             Create your account with guardrail-enforced dining preferences
           </p>
@@ -202,21 +220,33 @@ export default function SignupPage() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="signup-address"
-                className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600"
-              >
-                Delivery Address
-              </label>
-              <input
-                id="signup-address"
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="12th Main, Indiranagar, Bengaluru"
-                className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="signup-city"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600"
+                >
+                  City / Location
+                </label>
+                <CitySelect id="signup-city" value={city} onChange={setCity} />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="signup-address"
+                  className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600"
+                >
+                  Street Address
+                </label>
+                <input
+                  id="signup-address"
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="12th Main, Indiranagar"
+                  className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                />
+              </div>
             </div>
 
             <div>

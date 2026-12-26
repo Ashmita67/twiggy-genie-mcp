@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Flame, Loader2, Sparkles } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -45,19 +45,34 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF7F2] px-4 py-10 text-stone-900">
       <div className="w-full max-w-md">
+        <div className="mb-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-500 transition hover:text-stone-900"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to Home
+          </Link>
+        </div>
+
         <div className="mb-6 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E85D2A] to-[#C84317] text-white shadow-sm">
-            <Flame className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
-              Twiggy Genie
-            </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-700 ring-1 ring-orange-200/80">
-              <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-              MCP
-            </span>
-          </div>
+          <Link
+            href="/"
+            className="group flex flex-col items-center text-center"
+          >
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E85D2A] to-[#C84317] text-white shadow-sm transition group-hover:scale-[1.03]">
+              <Flame className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-2xl font-bold tracking-tight text-stone-900">
+                Twiggy Genie
+              </h1>
+              <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-orange-700 ring-1 ring-orange-200/80">
+                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
+                MCP
+              </span>
+            </div>
+          </Link>
           <p className="mt-1 text-sm text-stone-500">
             Sign in to chat with Genie and manage your MCP access
           </p>

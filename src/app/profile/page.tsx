@@ -16,6 +16,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import type { Diet } from "@/components/types";
+import { CitySelect } from "@/components/CitySelect";
 
 const DIET_CHOICES: Array<{ value: Diet; label: string }> = [
   { value: "veg", label: "Veg" },
@@ -94,6 +95,7 @@ export default function ProfilePage() {
   const [email, setEmail] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
+  const [city, setCity] = useState("Bengaluru");
   const [diet, setDiet] = useState<Diet>("veg");
   const [selectedAllergens, setSelectedAllergens] = useState<string[]>([]);
   const [customAllergen, setCustomAllergen] = useState("");
@@ -132,6 +134,7 @@ export default function ProfilePage() {
         setEmail(u.email);
         setName(u.name ?? "");
         setAddress(u.address ?? "");
+        setCity(u.city || "Bengaluru");
         setDiet(u.diet);
         const known = u.allergens.filter((a) => QUICK_ALLERGENS.includes(a));
         const custom = u.allergens.filter((a) => !QUICK_ALLERGENS.includes(a));
@@ -199,6 +202,7 @@ export default function ProfilePage() {
         body: JSON.stringify({
           name: name.trim(),
           address: address.trim(),
+          city,
           diet,
           allergens,
           budget: parsedBudget,
@@ -378,21 +382,37 @@ export default function ProfilePage() {
                   </div>
                 </div>
 
-                <div>
-                  <label
-                    htmlFor="profile-address"
-                    className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600"
-                  >
-                    Delivery Address
-                  </label>
-                  <input
-                    id="profile-address"
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="12th Main, Indiranagar, Bengaluru"
-                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
-                  />
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="profile-city"
+                      className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600"
+                    >
+                      City / Location
+                    </label>
+                    <CitySelect
+                      id="profile-city"
+                      value={city}
+                      onChange={setCity}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="profile-address"
+                      className="mb-1 block text-xs font-semibold uppercase tracking-wide text-stone-600"
+                    >
+                      Street Address
+                    </label>
+                    <input
+                      id="profile-address"
+                      type="text"
+                      value={address}
+                      onChange={(e) => setAddress(e.target.value)}
+                      placeholder="12th Main, Indiranagar"
+                      className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+                    />
+                  </div>
                 </div>
 
                 <div>
