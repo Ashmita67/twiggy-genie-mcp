@@ -106,9 +106,10 @@ export function ChatPanel({
         `Find ${profile.diet} options under ₹${Math.min(400, profile.budget)}`,
         "Show my cart",
         `Open restaurants in ${profile.city}`,
+        "Kuch spicy veg dikhao under ₹300",
         "Preview my order",
       ]
-    : ["Find veg options under ₹400", "Show my cart"];
+    : ["Find veg options under ₹400", "Show my cart", "Kuch spicy veg dikhao under ₹300"];
 
   const submitCurrent = () => {
     const trimmed = input.trim();
@@ -298,7 +299,7 @@ export function ChatPanel({
       <div className="border-t border-stone-100 bg-[#FFFDF9] p-3">
         {profile && messages.length > 0 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
-            {quickPrompts.slice(0, 3).map((prompt) => (
+            {quickPrompts.slice(0, 4).map((prompt) => (
               <button
                 key={prompt}
                 type="button"
