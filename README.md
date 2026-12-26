@@ -144,3 +144,8 @@ Production run against `https://twiggy-genie-mcp-rose.vercel.app`:
 | 30 | PASS | 2 | 795 ms | Checkout, Locks & Lifecycle | Cross-user order isolation: user B cannot track or cancel user A's order |
 
 </details>
+
+## Bonus Features
+
+- **Time-of-day & Live Weather Suggestions:** Computes the current IST (`Asia/Kolkata`) meal slot (`breakfast`, `lunch`, `evening snack`, `dinner`, `late-night`) and fetches live city weather via the no-key Open-Meteo API in `src/lib/context.ts`, surfacing a context pill and a one-click `"Suggest something for right now"` chip in Genie Chat while strictly obeying all diet, allergen, and budget guardrails.
+- **Hinglish Chat Support:** Genie automatically mirrors Roman-script Hinglish queries (e.g., `"Kuch spicy veg dikhao under ₹300"`) while keeping all MCP tool arguments strictly typed in English schemas and enforcing every guardrail and prompt-injection check in Hinglish. Includes a one-click Hinglish quick-prompt chip in the bottom chat bar.

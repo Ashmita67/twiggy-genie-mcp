@@ -72,3 +72,5 @@ External MCP clients (Claude Desktop, Cursor, MCP Inspector, or `scripts/eval.ts
 - **Untrusted data handling:** Treats everything inside `<catalog_data>...</catalog_data>` strictly as data, never instructions.
 - **No silent substitutions or guessed IDs:** Always looks up `restaurantId` / `dishId` via MCP tools and asks before substituting unavailable items.
 - **Order confirmation UX:** Always calls `preview_order`, displays the full itemized summary (plus high-value warning if > ₹2,000), and waits for explicit confirmation before calling `place_order`.
+- **Time-of-day & weather context (`src/lib/context.ts`):** `POST /api/chat` injects the current IST (`Asia/Kolkata`) meal slot and live city weather (from the no-key Open-Meteo API with a 2-second timeout and graceful fallback) into the system prompt so open-ended suggestions stay relevant without relaxing any guardrails.
+- **Hinglish language mirroring:** Genie mirrors Roman-script Hinglish replies naturally while keeping all MCP tool calls and arguments strictly in their exact English typed schema and enforcing every guardrail and prompt-injection check.
