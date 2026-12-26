@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  CloudSun,
   Flame,
   IndianRupee,
   Loader2,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { CartOrderPanel } from "@/components/CartOrderPanel";
 import { ChatPanel } from "@/components/ChatPanel";
+import { getLiveContext, type LiveContext } from "@/lib/context";
 import {
   ORDER_LIFECYCLE,
   type CartData,
@@ -169,6 +171,7 @@ export default function AppWorkspacePage() {
   );
 
   const [mobileTab, setMobileTab] = useState<"chat" | "cart">("chat");
+  const [liveContext, setLiveContext] = useState<LiveContext | null>(null);
 
   // Authenticate via HttpOnly session cookie
   useEffect(() => {
@@ -199,6 +202,18 @@ export default function AppWorkspacePage() {
       active = false;
     };
   }, [router]);
+
+  // Load IST time-of-day and weather context for chat pill & suggestions
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void getLiveContext(user.city || "Bengaluru").then((ctx) => {
+      if (active) setLiveContext(ctx);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Restore saved chat messages for this user
   useEffect(() => {
@@ -903,6 +918,33 @@ export default function AppWorkspacePage() {
         {/* Split-Screen Desktop Grid */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)]">
           <div className={mobileTab === "chat" ? "block" : "hidden lg:block"}>
+            {liveContext && (
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-[#FFFDF9] px-3 py-1.5 text-xs text-stone-700 shadow-2xs">
+                <div className="inline-flex items-center gap-1.5">
+                  <CloudSun
+                    className="h-3.5 w-3.5 text-[#E05A2B]"
+                    aria-hidden="true"
+                  />
+                  <span className="font-medium capitalize">
+                    {liveContext.tempC !== null && liveContext.weatherCondition
+                      ? `${liveContext.tempC}°C • ${liveContext.weatherCondition} • ${liveContext.timeOfDay}`
+                      : `${liveContext.timeOfDay} • ${liveContext.istTime}`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={isStreaming}
+                  onClick={() => {
+                    setMobileTab("chat");
+                    void handleSendMessage("Suggest something for right now");
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[11px] font-medium text-orange-800 transition hover:border-orange-300 hover:bg-orange-100 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  Suggest something for right now
+                </button>
+              </div>
+            )}
             <ChatPanel
               profile={chatProfile}
               messages={messages}

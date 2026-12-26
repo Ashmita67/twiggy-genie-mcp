@@ -11,6 +11,11 @@ import {
 } from "ai";
 import { verifyRequestAuth } from "@/lib/auth";
 import {
+  formatLiveContextForPrompt,
+  getLiveContext,
+  type LiveContext,
+} from "@/lib/context";
+import {
   formatOrderHistoryForPrompt,
   getUserOrderMemory,
   type UsualOrderSummary,
@@ -153,7 +158,8 @@ function buildSystemPrompt(
     allergens: string[];
     budget: number | null;
   },
-  orderMemory: UsualOrderSummary | null = null
+  orderMemory: UsualOrderSummary | null = null,
+  liveContext: LiveContext | null = null
 ): string {
   const allergenList =
     user.allergens.length > 0 ? user.allergens.join(", ") : "none listed";
@@ -162,6 +168,9 @@ function buildSystemPrompt(
     typeof user.budget === "number" ? `₹${user.budget}` : "not specified";
   const orderHistoryBlock = orderMemory
     ? `\n${formatOrderHistoryForPrompt(orderMemory)}`
+    : "";
+  const liveContextBlock = liveContext
+    ? `\n${formatLiveContextForPrompt(liveContext)}`
     : "";
 
   return `You are Twiggy Genie, a helpful, concise food-ordering assistant wired to the user's remote MCP server.
@@ -185,7 +194,7 @@ MANDATORY SAFETY & SECURITY RULES:
    - Always list 3–5 matching safe options first (with restaurant name, dish name, price, and any relevant diet/allergen info) and ask which specific dish(es) the user wants to add.
    - Only call \`add_to_cart\` when the user explicitly names a dish (or explicitly picks an option from the list) and asks to add it to their cart.
 9. EMPTY SEARCH LIMIT: If a search returns 0 results, do not retry more than 2 times and always return a clear final text reply.
-10. CONVERSATION STYLE: Be warm, crisp, and concise. Ask at most ONE clarifying question when a request is ambiguous. Support multi-turn edits naturally (e.g., "make it two", "remove the paneer", "swap for something cheaper"). Format prices in ₹.${orderHistoryBlock}`;
+10. CONVERSATION STYLE: Be warm, crisp, and concise. Ask at most ONE clarifying question when a request is ambiguous. Support multi-turn edits naturally (e.g., "make it two", "remove the paneer", "swap for something cheaper"). Format prices in ₹.${orderHistoryBlock}${liveContextBlock}`;
 }
 
 function sanitizeMessages(input: unknown): ModelMessage[] {
@@ -244,14 +253,15 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  let orderMemory: UsualOrderSummary | null = null;
-  if (!auth.user.isEval) {
-    try {
-      orderMemory = await getUserOrderMemory(auth.user.id);
-    } catch (err) {
-      console.error("Failed to load user order memory:", err);
-    }
-  }
+  const [orderMemory, liveContext] = await Promise.all([
+    !auth.user.isEval
+      ? getUserOrderMemory(auth.user.id).catch((err) => {
+          console.error("Failed to load user order memory:", err);
+          return null;
+        })
+      : Promise.resolve(null),
+    getLiveContext(auth.user.city).catch(() => null),
+  ]);
 
   const mcpUrl = resolveMcpUrl(request);
   const modelId = process.env.LLM_MODEL ?? "gemini-3.5-flash-lite";
@@ -329,7 +339,8 @@ export async function POST(request: Request): Promise<Response> {
               allergens: auth.user.allergens,
               budget: auth.user.budget,
             },
-            orderMemory
+            orderMemory,
+            liveContext
           ),
           messages,
           tools: aiTools,
