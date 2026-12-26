@@ -1,46 +1,41 @@
 # Twiggy Genie — Architecture
 
-## System Flow
+## System Architecture Diagram
 
 ```text
-+------------------+       SSE / JSON       +-------------------+
-|    Genie UI      | <--------------------> |   POST /api/chat  |
-|  (Next.js Client)|  Bearer <raw_token>    |  Vercel AI SDK    |
-+------------------+                        |  gemini-3.5-      |
-                                            |  flash-lite       |
-                                            +---------+---------+
-                                                      |
-                                        Streamable HTTP (MCP Client)
-                                        Authorization: Bearer <raw_token>
-                                                      |
-                                                      v
-                                            +---------+---------+
-                                            |   POST /mcp       |
-                                            |  Stateless MCP    |
-                                            |  Server (8 tools) |
-                                            +---------+---------+
-                                                      |
-                                                      v
-                                            +---------+---------+
-                                            |  src/lib/         |
-                                            |  commerce.ts +    |
-                                            |  guardrails.ts    |
-                                            +---------+---------+
-                                                      |
-                                               Drizzle ORM (SQL)
-                                                      |
-                                                      v
-                                            +---------+---------+
-                                            |   Neon Postgres   |
-                                            |  users, tokens,   |
-                                            |  restaurants,     |
-                                            |  dishes, carts,   |
-                                            |  confirmations,   |
-                                            |  orders           |
-                                            +-------------------+
++------------------+       SSE / JSON       +-----------------------+
+|    Genie UI      | <--------------------> |    POST /api/chat     |
+|  (Next.js Client)|  Cookie / Bearer token |  Vercel AI SDK        |
++------------------+                        |  gemini-3.5-flash-lite|
+        ^                                   +-----+-----------+-----+
+        |                                         |           |
+   SSE status updates                    IST + Open-Meteo     | Streamable HTTP
+  GET /api/orders/[id]/stream             (src/lib/context.ts)| Bearer <raw_token>
+                                                              v
++------------------+   Streamable HTTP      +-----------------------+
+| External MCP     | ---------------------> |       POST /mcp       |
+| Clients (Cursor, |  Bearer <raw_token>    |  Stateless MCP Server |
+| Claude Desktop,  |                        |  (8 Zod-typed tools)  |
+| MCP Inspector,   |                        +-----------+-----------+
+| scripts/eval.ts) |                                    |
++------------------+                                    v
+                                            +-----------------------+
+                                            | src/lib/commerce.ts + |
+                                            | src/lib/guardrails.ts |
+                                            +-----------+-----------+
+                                                        |
+                                                 Drizzle ORM (SQL)
+                                                        |
+                                                        v
+                                            +-----------------------+
+                                            |     Neon Postgres     |
+                                            |  users, auth_tokens,  |
+                                            |  restaurants, dishes, |
+                                            |  carts, cart_items,   |
+                                            |  confirmations,       |
+                                            |  orders, order_items  |
+                                            +-----------------------+
 ```
-
-External MCP clients (Claude Desktop, Cursor, MCP Inspector, or `scripts/eval.ts`) connect directly to `POST /mcp` using the same Bearer token flow.
 
 ## Auth & Isolation Model
 
@@ -74,3 +69,23 @@ External MCP clients (Claude Desktop, Cursor, MCP Inspector, or `scripts/eval.ts
 - **Order confirmation UX:** Always calls `preview_order`, displays the full itemized summary (plus high-value warning if > ₹2,000), and waits for explicit confirmation before calling `place_order`.
 - **Time-of-day & weather context (`src/lib/context.ts`):** `POST /api/chat` injects the current IST (`Asia/Kolkata`) meal slot and live city weather (from the no-key Open-Meteo API with a 2-second timeout and graceful fallback) into the system prompt so open-ended suggestions stay relevant without relaxing any guardrails.
 - **Hinglish language mirroring:** Genie mirrors Roman-script Hinglish replies naturally while keeping all MCP tool calls and arguments strictly in their exact English typed schema and enforcing every guardrail and prompt-injection check.
+
+## Data Model
+
+Defined in `src/db/schema.ts` using Drizzle ORM on Neon PostgreSQL:
+
+- **`users`:** User profile and preferences (`email`, `password_hash`, `name`, `address`, `diet`, `allergens[]`, `city`, `budget`, `is_eval`).
+- **`auth_tokens`:** Hashed opaque Bearer/session tokens (`token_hash` SHA-256, `user_id`, optional `expires_at`, `revoked_at`).
+- **`restaurants`:** Catalog metadata (`id`, `name`, `city`, `cuisine`, `description`, `lat`, `lng`, `rating`, `open_hours`, `is_open`, `price_band`).
+- **`dishes`:** Menu items linked to `restaurants` (`id`, `restaurant_id`, `name`, `veg_type`, `jain_friendly`, `spice_level`, `allergens[]`, `price`, `prep_minutes`, `rating`).
+- **`carts` & `cart_items`:** One active single-restaurant cart per user, with unique `(cart_id, dish_id)` line items, quantities, and notes.
+- **`confirmations`:** Single-use checkout tokens minted by `preview_order`, bound to `user_id`, `cart_hash`, `total_amount`, `requires_high_value_ack`, `expires_at`, and `used_at`.
+- **`orders` & `order_items`:** Placed orders (`status`, `subtotal`, `delivery_fee`, `total_amount`, `eta_minutes`, `delivery_address`, `acknowledged_high_value`, `cancelled_at`) and immutable line-item snapshots.
+
+## Key Trade-offs
+
+1. **Stateless Streamable HTTP `/mcp` + DB-backed confirmations vs. in-memory sessions:** Stateless `/mcp` scales cleanly on serverless deployments (Vercel) without sticky sessions; persisting replay-locked `confirmation_id` tokens in Postgres prevents double-orders and survives cold starts.
+2. **Server-side Zod + guardrail checks over prompt-only safety:** Prompts alone can be bypassed by prompt injection or LLM mistakes, so all diet, allergen, restaurant-availability, cross-restaurant, high-value (`> ₹2,000`), and confirmation checks are enforced deterministically in `src/lib/guardrails.ts` and `src/lib/commerce.ts`.
+3. **Open-Meteo no-key API with 2-second timeout fallback:** Keeps setup zero-config and avoids paid weather API keys, while aborting after 2 seconds and degrading gracefully to IST meal-slot context alone if the weather request fails.
+4. **Hinglish prompt-mirroring with strict English tool schemas:** Delivers natural conversational UX in Hinglish without duplicating or loosening MCP schemas, enum values, or guardrail regex checks.
+5. **Shared demo sandbox vs. full account isolation:** `Try Demo` removes signup friction for quick evaluation, while real accounts (`/signup`, `/login`) and `POST /api/eval/token` mint isolated users with private order history, persistent chat, and scoped MCP tokens.

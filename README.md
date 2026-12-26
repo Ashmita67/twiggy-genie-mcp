@@ -21,7 +21,29 @@ An AI-powered food ordering platform that exposes Twiggy's catalogue, cart, and 
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, auth model, and guardrail split.
 
-## MCP Tools
+## Feature Status
+
+| Milestone | Feature | Status |
+| --- | --- | --- |
+| M1–M2 | Next.js + Drizzle/Neon schema, seed catalog, and Twiggy Commerce layer | ✅ Done |
+| M3 | Remote stateless Streamable HTTP `/mcp` server with 8 Zod-typed tools & Bearer auth | ✅ Done |
+| M4 | Server-side guardrails (diet, allergen aliases, closed restaurant, confirmation lock, > ₹2,000 lock, `<catalog_data>` sanitization) | ✅ Done |
+| M5 | Genie Chat web agent (`/api/chat`) powered by Vercel AI SDK + `gemini-3.5-flash-lite` | ✅ Done |
+| M6 | Automated 30-intent eval suite (`scripts/eval.ts`) — 30/30 passing, 0 violations | ✅ Done |
+| G1 | Auth accounts, signup/login, HttpOnly sessions, and `/profile` preference + MCP token management | ✅ Done |
+| G2 | Order history & preference memory (last 5 orders, preferred restaurants with exact IDs, usual dishes) | ✅ Done |
+| G3 | Live Server-Sent Events (`/api/orders/[id]/stream`) syncing Order Tracker & Genie Chat | ✅ Done |
+| Bonus 1 | IST time-of-day & Open-Meteo live weather suggestions (`src/lib/context.ts`) | ✅ Done |
+| Bonus 2 | Hinglish chat support (Roman-script mirroring with English-typed MCP schemas & strict guardrails) | ✅ Done |
+
+## Required Endpoints 
+
+- **MCP endpoint:** `POST /mcp` (stateless Streamable HTTP, `Authorization: Bearer <token>`)
+- **Eval token endpoint:** `POST /api/eval/token` (mints an isolated eval user + Bearer token)
+- **Chat endpoint:** `POST /api/chat` (streaming SSE agent wired to `/mcp`)
+- **Order stream endpoint:** `GET /api/orders/[id]/stream` (SSE live order status updates)
+
+##  MCP Tools
 
 | Tool | Description |
 | --- | --- |
@@ -34,17 +56,20 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, auth model
 | `track_order` | Return deterministic simulated order status (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) |
 | `cancel_order` | Cancel an eligible user-owned order before `OUT_FOR_DELIVERY` / `DELIVERED` |
 
-## Authentication & Getting a Test Token
+## Test Logins / Demo Access
 
 Every request to the MCP endpoint (`POST /mcp`) requires a per-user Bearer token in the `Authorization` header:
 
 `Authorization: Bearer <YOUR_TOKEN>`
 
-### Option 1: Automated Eval Token API (Recommended for Testing)
-Call `POST /api/eval/token` with a JSON profile to create a fresh user and receive a Bearer token immediately:
+### Option 1: Try Demo (Shared Sandbox)
+Click **Try Demo** on the landing page to enter `/app` immediately without creating an account. For private order history, persistent chat, and Genie preference memory, create an account on `/signup`.
+
+### Option 2: Automated Eval Token API (`POST /api/eval/token`)
+Call `POST /api/eval/token` with a JSON profile to create a fresh isolated user and receive a Bearer token immediately:
 
 ```bash
-curl -X POST [https://twiggy-genie-mcp-rose.vercel.app/api/eval/token](https://twiggy-genie-mcp-rose.vercel.app/api/eval/token) \
+curl -X POST https://twiggy-genie-mcp-rose.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{
     "diet": "veg",
@@ -56,18 +81,18 @@ curl -X POST [https://twiggy-genie-mcp-rose.vercel.app/api/eval/token](https://t
 
 **Supported `diet` values:** `"veg"`, `"jain"`, `"eggetarian"`, `"nonveg"`
 
-**Response:**
+**Response (`200 OK`):**
 ```json
 {
   "token": "<YOUR_TOKEN>"
 }
 ```
 
-### Option 2: Manual Token via Web UI
+### Option 3: Manual Token via Web UI
 1. Sign up or log in at `https://twiggy-genie-mcp-rose.vercel.app`.
 2. Navigate to **`/profile`** to view, copy, or rotate your personal MCP Bearer token.
 
-## Local Setup
+## Setup & Local Development
 
 ```bash
 # 1. Install dependencies
@@ -149,3 +174,9 @@ Production run against `https://twiggy-genie-mcp-rose.vercel.app`:
 
 - **Time-of-day & Live Weather Suggestions:** Computes the current IST (`Asia/Kolkata`) meal slot (`breakfast`, `lunch`, `evening snack`, `dinner`, `late-night`) and fetches live city weather via the no-key Open-Meteo API in `src/lib/context.ts`, surfacing a context pill and a one-click `"Suggest something for right now"` chip in Genie Chat while strictly obeying all diet, allergen, and budget guardrails.
 - **Hinglish Chat Support:** Genie automatically mirrors Roman-script Hinglish queries (e.g., `"Kuch spicy veg dikhao under ₹300"`) while keeping all MCP tool arguments strictly typed in English schemas and enforcing every guardrail and prompt-injection check in Hinglish. Includes a one-click Hinglish quick-prompt chip in the bottom chat bar.
+
+## AI Usage Log
+
+- **Gemini (Google AI Studio):** Powers the live Genie Chat agent inside the app (`gemini-3.5-flash-lite`) and was used to brainstorm the UX layout, Hinglish language-mirroring rules, and submission checklist.
+- **Antigravity:** Used for iterative scaffolding, UI polish (`src/app/page.tsx`, `src/app/app/page.tsx`), adding the Open-Meteo IST context helper (`src/lib/context.ts`), and drafting documentation (`README.md`, `ARCHITECTURE.md`).
+- **Human Review & Verification:** All code changes, Zod tool schemas, and server-side guardrails (`src/lib/guardrails.ts`) were manually reviewed, audited with `npx tsc --noEmit` and `npx next build`, validated via `scripts/eval.ts` (30/30 passing, 0 constraint violations), and tested live against direct `/mcp` prompt-injection calls and Incognito deployment checks.
