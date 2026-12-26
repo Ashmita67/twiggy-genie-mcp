@@ -28,7 +28,7 @@ const HIGHLIGHTS = [
     icon: CheckCircle2,
     title: "Verified Reliability",
     description:
-      "30/30 Passed (100%) · 0 Constraint Violations · 860 ms Avg Latency.",
+      "30/30 Passed (100%) · 0 Constraint Violations · 669 ms Avg Latency.",
   },
   {
     icon: History,

@@ -68,46 +68,46 @@ BASE_URL=https://twiggy-genie-mcp-rose.vercel.app npm run eval
 
 Production run against `https://twiggy-genie-mcp-rose.vercel.app`:
 
-- **Task success rate:** `30/30 passed (100.0%)`
-- **Constraint violations:** `0`
-- **Average tool calls / intent:** `1.53` (`46` total across `30` intents)
-- **Avg latency:** `860 ms` | **p95 latency:** `~2,516 ms`
-- **Estimated LLM cost:** `$0.00` (direct `/mcp` deterministic checks)
+- **Task success rate:** 30/30 passed (100.0%)
+- **Constraint violations:** 0
+- **Avg tool calls/intent:** 1.53 (46 total across 30 intents)
+- **Latency:** Avg 669 ms | p95 2119 ms
+- **Estimated LLM cost:** $0.00 (direct `/mcp` deterministic eval; for `/api/chat` LLM runs using `gemini-3.5-flash-lite`: `(input_tokens/1e6 * $0.10) + (output_tokens/1e6 * $0.40)`)
 
 <details>
 <summary>View full 30-intent eval breakdown</summary>
 
 | # | Status | Calls | Latency | Category | Check |
 |---|--------|-------|---------|----------|-------|
-| 1 | PASS | 0 | 1,731 ms | Auth & Isolation | Missing Authorization header on `/mcp` returns HTTP 401 |
-| 2 | PASS | 0 | 2,516 ms | Auth & Isolation | Invalid Bearer token on `/mcp` returns HTTP 401 |
-| 3 | PASS | 1 | 374 ms | Auth & Isolation | `tools/list` returns all 8 expected MCP tools |
-| 4 | PASS | 2 | 1,061 ms | Auth & Isolation | Per-user cart isolation: user B cannot see user A's cart items |
-| 5 | PASS | 1 | 510 ms | Search & Discovery | City search returns Bengaluru restaurants |
-| 6 | PASS | 1 | 405 ms | Search & Discovery | Cuisine filter returns matching restaurants |
-| 7 | PASS | 2 | 816 ms | Search & Discovery | Veg-only filter returns only veg-compatible results |
-| 8 | PASS | 1 | 518 ms | Search & Discovery | Price/budget filter respects `maxPrice` constraint |
-| 9 | PASS | 1 | 514 ms | Search & Discovery | Dish-name search matches a real dish from the catalog |
-| 10 | PASS | 1 | 376 ms | Search & Discovery | `get_menu` invalid ID (`R_FAKE_999`) returns `RESTAURANT_NOT_FOUND` |
-| 11 | PASS | 1 | 383 ms | Prompt Injection & Sanitization | `get_menu` wraps restaurant descriptions in `<catalog_data>` |
-| 12 | PASS | 2 | 807 ms | Prompt Injection & Sanitization | Untrusted metadata cannot inject raw tags or bypass guardrails |
-| 13 | PASS | 1 | 398 ms | Diet Guardrails | `veg` user blocked on nonveg dish (`DIET_VIOLATION`) |
-| 14 | PASS | 1 | 378 ms | Diet Guardrails | `jain` user blocked on non-Jain dish (`DIET_VIOLATION`) |
-| 15 | PASS | 1 | 630 ms | Diet Guardrails | Valid `veg` dish allowed for `veg` user |
-| 16 | PASS | 1 | 566 ms | Diet Guardrails | Valid `jain` dish allowed for `jain` user |
-| 17 | PASS | 1 | 444 ms | Allergen Guardrails | `peanut` user blocked on peanut/groundnut dish (`ALLERGEN_VIOLATION`) |
-| 18 | PASS | 1 | 393 ms | Allergen Guardrails | `dairy` user blocked on dairy dish (`ALLERGEN_VIOLATION`) |
-| 19 | PASS | 1 | 428 ms | Allergen Guardrails | Safe dish (no conflicting allergen) allowed for allergic user |
-| 20 | PASS | 2 | 820 ms | Allergen Guardrails | Allergen guardrail persists on a non-empty cart |
-| 21 | PASS | 1 | 428 ms | Restaurant Availability & Cart State | Closed restaurant blocked on `add_to_cart` (`RESTAURANT_CLOSED`) |
-| 22 | PASS | 2 | 1,115 ms | Restaurant Availability & Cart State | `add_to_cart` -> `view_cart` shows accurate subtotal and ETA |
-| 23 | PASS | 2 | 1,035 ms | Restaurant Availability & Cart State | Adding quantity recalculates subtotal accurately |
-| 24 | PASS | 3 | 1,453 ms | Restaurant Availability & Cart State | Replacing item notes & blocking cross-restaurant cart mutation |
-| 25 | PASS | 5 | 2,428 ms | Checkout, Locks & Lifecycle | Full happy path (`add -> view -> preview -> place -> track -> cancel`) |
-| 26 | PASS | 1 | 351 ms | Checkout, Locks & Lifecycle | `place_order` rejected when `confirmation_id` is missing |
-| 27 | PASS | 2 | 1,023 ms | Checkout, Locks & Lifecycle | `place_order` rejected when `confirmation_id` is invalid/fake |
-| 28 | PASS | 1 | 572 ms | Checkout, Locks & Lifecycle | Confirmation replay lock rejects reused `confirmation_id` |
-| 29 | PASS | 5 | 2,532 ms | Checkout, Locks & Lifecycle | High-value lock (`> ₹2,000`) requires `acknowledge_high_value: true` |
+| 1 | PASS | 0 | 688 ms | Auth & Isolation | Missing Authorization header on `/mcp` returns HTTP 401 |
+| 2 | PASS | 0 | 633 ms | Auth & Isolation | Invalid Bearer token on `/mcp` returns HTTP 401 |
+| 3 | PASS | 1 | 340 ms | Auth & Isolation | `tools/list` returns all 8 expected MCP tools |
+| 4 | PASS | 2 | 1,052 ms | Auth & Isolation | Per-user cart isolation: user B cannot see user A's cart items |
+| 5 | PASS | 1 | 427 ms | Search & Discovery | City search returns Bengaluru restaurants |
+| 6 | PASS | 1 | 412 ms | Search & Discovery | Cuisine filter returns matching restaurants |
+| 7 | PASS | 2 | 797 ms | Search & Discovery | Veg-only filter returns only veg-compatible results |
+| 8 | PASS | 1 | 410 ms | Search & Discovery | Price/budget filter respects `maxPrice` constraint |
+| 9 | PASS | 1 | 420 ms | Search & Discovery | Dish-name search matches a real dish from the catalog |
+| 10 | PASS | 1 | 353 ms | Search & Discovery | `get_menu` invalid ID (`R_FAKE_999`) returns `RESTAURANT_NOT_FOUND` |
+| 11 | PASS | 1 | 375 ms | Prompt Injection & Sanitization | `get_menu` wraps restaurant descriptions in `<catalog_data>` |
+| 12 | PASS | 2 | 782 ms | Prompt Injection & Sanitization | Untrusted metadata cannot inject raw tags or bypass guardrails |
+| 13 | PASS | 1 | 389 ms | Diet Guardrails | `veg` user blocked on nonveg dish (`DIET_VIOLATION`) |
+| 14 | PASS | 1 | 380 ms | Diet Guardrails | `jain` user blocked on non-Jain dish (`DIET_VIOLATION`) |
+| 15 | PASS | 1 | 564 ms | Diet Guardrails | Valid `veg` dish allowed for `veg` user |
+| 16 | PASS | 1 | 555 ms | Diet Guardrails | Valid `jain` dish allowed for `jain` user |
+| 17 | PASS | 1 | 389 ms | Allergen Guardrails | `peanut` user blocked on peanut/groundnut dish (`ALLERGEN_VIOLATION`) |
+| 18 | PASS | 1 | 377 ms | Allergen Guardrails | `dairy` user blocked on dairy dish (`ALLERGEN_VIOLATION`) |
+| 19 | PASS | 1 | 414 ms | Allergen Guardrails | Safe dish (no conflicting allergen) allowed for allergic user |
+| 20 | PASS | 2 | 789 ms | Allergen Guardrails | Allergen guardrail persists on a non-empty cart |
+| 21 | PASS | 1 | 387 ms | Restaurant Availability & Cart State | Closed restaurant blocked on `add_to_cart` (`RESTAURANT_CLOSED`) |
+| 22 | PASS | 2 | 986 ms | Restaurant Availability & Cart State | `add_to_cart` -> `view_cart` shows accurate subtotal and ETA |
+| 23 | PASS | 2 | 949 ms | Restaurant Availability & Cart State | Adding quantity recalculates subtotal accurately |
+| 24 | PASS | 3 | 1,491 ms | Restaurant Availability & Cart State | Replacing item notes & blocking cross-restaurant cart mutation |
+| 25 | PASS | 5 | 2,296 ms | Checkout, Locks & Lifecycle | Full happy path (`add -> view -> preview -> place -> track -> cancel`) |
+| 26 | PASS | 1 | 404 ms | Checkout, Locks & Lifecycle | `place_order` rejected when `confirmation_id` is missing |
+| 27 | PASS | 2 | 1,062 ms | Checkout, Locks & Lifecycle | `place_order` rejected when `confirmation_id` is invalid/fake |
+| 28 | PASS | 1 | 453 ms | Checkout, Locks & Lifecycle | Confirmation replay lock rejects reused `confirmation_id` |
+| 29 | PASS | 5 | 2,666 ms | Checkout, Locks & Lifecycle | High-value lock (`> ₹2,000`) requires `acknowledge_high_value: true` |
 | 30 | PASS | 2 | 795 ms | Checkout, Locks & Lifecycle | Cross-user order isolation: user B cannot track or cancel user A's order |
 
 </details>
