@@ -34,6 +34,39 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full system diagram, auth model
 | `track_order` | Return deterministic simulated order status (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) |
 | `cancel_order` | Cancel an eligible user-owned order before `OUT_FOR_DELIVERY` / `DELIVERED` |
 
+## Authentication & Getting a Test Token
+
+Every request to the MCP endpoint (`POST /mcp`) requires a per-user Bearer token in the `Authorization` header:
+
+`Authorization: Bearer <YOUR_TOKEN>`
+
+### Option 1: Automated Eval Token API (Recommended for Testing)
+Call `POST /api/eval/token` with a JSON profile to create a fresh user and receive a Bearer token immediately:
+
+```bash
+curl -X POST [https://twiggy-genie-mcp-rose.vercel.app/api/eval/token](https://twiggy-genie-mcp-rose.vercel.app/api/eval/token) \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500
+  }'
+```
+
+**Supported `diet` values:** `"veg"`, `"jain"`, `"eggetarian"`, `"nonveg"`
+
+**Response:**
+```json
+{
+  "token": "<YOUR_TOKEN>"
+}
+```
+
+### Option 2: Manual Token via Web UI
+1. Sign up or log in at `https://twiggy-genie-mcp-rose.vercel.app`.
+2. Navigate to **`/profile`** to view, copy, or rotate your personal MCP Bearer token.
+
 ## Local Setup
 
 ```bash
