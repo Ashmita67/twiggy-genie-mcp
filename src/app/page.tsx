@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CheckCircle2,
+  Flame,
   History,
   ShieldCheck,
   Wrench,
@@ -65,11 +66,9 @@ export default async function LandingPage() {
       <header className="border-b border-[#541d2a] bg-[#7a2e40]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <img
-              src="/twiggy-genie-logo.png"
-              alt="Twiggy Genie"
-              className="h-8 w-8 rounded-full bg-white object-contain p-0.5"
-            />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-[#E85D2A] to-[#C84317] text-white shadow-sm">
+              <Flame className="h-4 w-4" aria-hidden="true" />
+            </div>
             <span className="text-sm font-bold tracking-tight text-[#faf5f0]">
               Twiggy Genie
             </span>
@@ -107,11 +106,11 @@ export default async function LandingPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-14 sm:px-6 sm:py-20">
         {/* Hero */}
         <section className="mx-auto max-w-5xl">
-          <div className="mb-8 flex items-center gap-3">
+          <div className="mb-8 flex items-center gap-3.5">
             <img
               src="/twiggy-genie-logo.png"
               alt="Twiggy Genie"
-              className="h-11 w-11 object-contain mix-blend-multiply"
+              className="h-[66px] w-[66px] shrink-0 object-contain mix-blend-multiply"
             />
             <div>
               <p className="text-2xl font-bold tracking-tight text-neutral-900 md:text-3xl">
@@ -125,7 +124,10 @@ export default async function LandingPage() {
 
           <div className="mx-auto max-w-2xl text-center">
             <h1 className="text-3xl font-bold tracking-tight text-stone-900 md:text-4xl">
-              Food ordering AI with code-enforced guardrails
+              Food ordering AI with{" "}
+              <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-orange-500 bg-clip-text text-transparent">
+                code-enforced guardrails
+              </span>
             </h1>
 
             <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-stone-600 sm:text-base">
